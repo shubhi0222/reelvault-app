@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='white'/%3E%3C/svg%3E" />
   <title>ReelVault — Saved Instagram &amp; Threads Organizer</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#4f46e5" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -139,30 +142,30 @@
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="dtFavBtn" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-amber-50 text-base leading-none" title="Toggle Favorite">☆</button>
-          <button data-close="drawerDetails" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-lg leading-none">&times;</button>
+          <button data-close="drawerDetails" data-autofocus class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-lg leading-none">&times;</button>
         </div>
       </div>
 
       <!-- Drawer Body -->
       <div id="dtDrawerBody" class="flex-1 overflow-y-auto p-5 space-y-5">
         <!-- In-App Content Preview (No Instagram App Required) -->
-        <section id="dtPreviewSection" class="rounded-xl border border-slate-200 bg-slate-900/5 overflow-hidden">
+        <section id="dtPreviewSection" class="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div class="px-3.5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">▶ In-App Preview</span>
-            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px]">
-              <button id="btnPreviewModeEmbed" type="button" class="px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-2xs transition">Live Embed</button>
-              <button id="btnPreviewModeReader" type="button" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">Reader View</button>
-            </div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">▶ Preview</span>
           </div>
-          <!-- Live Embed Frame -->
-          <div id="dtEmbedWrap" class="bg-slate-950/95 flex flex-col items-center justify-center p-3">
-            <div id="dtEmbedFrameBox" class="w-full max-w-[360px] rounded-xl overflow-hidden bg-white shadow-md">
-              <iframe id="dtEmbedIframe" title="Instagram Reel Preview" class="w-full h-[460px] border-0 bg-white" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+          <!-- Instagram blocks its pages inside frames, and it now withholds the
+               picture from logged-out visitors, so saved text stands in for it. -->
+          <div class="p-3 space-y-3">
+            <img id="dtPosterImg" alt="Saved post preview" referrerpolicy="no-referrer" class="hidden w-full max-h-[380px] object-contain rounded-lg bg-slate-50" />
+            <div id="dtPosterFallback" class="hidden rounded-lg border border-slate-200 bg-gradient-to-br from-slate-50 to-indigo-50 p-4 text-center space-y-1.5">
+              <div class="text-3xl leading-none text-indigo-400">▶</div>
+              <p id="dtFallbackTitle" class="text-sm font-semibold text-slate-800 break-words"></p>
+              <p id="dtFallbackHint" class="text-[11px] text-slate-500 leading-relaxed"></p>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button id="dtPosterRetry" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium transition">Try the image again</button>
+                <a id="dtFallbackOpen" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-indigo-600 text-white text-[11px] font-medium transition">Open on Instagram ↗</a>
+              </div>
             </div>
-            <p id="dtEmbedHint" class="text-[11px] text-slate-300 mt-2 text-center">Playing inside ReelVault without leaving the app. If Instagram restricts a private post, switch to <strong>Reader View</strong>.</p>
-          </div>
-          <!-- Built-in Reader View (100% Offline / No Login) -->
-          <div id="dtReaderWrap" class="hidden bg-white p-4 space-y-3">
             <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
               <span id="dtReaderMeta" class="font-medium text-slate-700"></span>
               <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Offline Reader</span>
@@ -254,8 +257,15 @@
 
         <!-- Full Caption & Transcript -->
         <section id="dtCaptionSection" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Full Caption</h4>
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Full Caption</h4>
+            <button id="dtTranslateBtn" type="button" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium transition">Translate to English</button>
+          </div>
           <p id="dtCaptionText" class="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed"></p>
+          <div id="dtTranslatedWrap" class="hidden pt-2 border-t border-slate-200 space-y-1">
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-indigo-700">English translation</p>
+            <p id="dtTranslatedText" class="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed"></p>
+          </div>
         </section>
 
         <section id="dtTranscriptSection" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
@@ -664,19 +674,108 @@
       const folderAccents = {};
       (rawData.folders || []).forEach(f => { folderAccents[f.name] = f.accent || '#4f46e5'; });
 
+      // ---- Canonical post identity -------------------------------------------
+      // The same reel arrives from bridges, pastes and imports with different
+      // tracking params, /reels/ vs /reel/ and trailing slashes. Everything is
+      // keyed on this canonical form so one post can only ever be one card.
+      const TRACKING_PARAMS = /^(igsh|igshid|ig_rid|utm_|fbclid|gclid|mc_cid|mc_eid|hl|img_index|img_index_enc|si|ref|ref_src|ref_url|share_to|ap|utc|timestamp|_nc_|_ga)/i;
+
+      function canonicalUrl(url) {
+        let raw = String(url || '').trim();
+        if (!raw) return '';
+        if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw.replace(/^\/+/, '');
+        let parsed;
+        try { parsed = new URL(raw); } catch (_) { return ''; }
+        if (!parsed.hostname || !parsed.hostname.includes('.')) return '';
+        const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+        let path = parsed.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+        path = path.replace(/^\/reels\//i, '/reel/');
+        // Instagram and Threads only ever put tracking data in the query string.
+        if (host.endsWith('instagram.com') || host.endsWith('threads.net')) return host + path;
+        const kept = [];
+        parsed.searchParams.forEach((value, name) => {
+          if (!TRACKING_PARAMS.test(name)) kept.push([name, value]);
+        });
+        kept.sort((a, b) => a[0].localeCompare(b[0]));
+        const query = kept.map(([k, v]) => `${k}=${v}`).join('&');
+        return host + path + (query ? '?' + query : '');
+      }
+
+      function hashKey(str) {
+        let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+        for (let i = 0; i < str.length; i++) {
+          const c = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+          h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
+        }
+        return h1.toString(36) + h2.toString(36);
+      }
+
+      function shortcodeFromUrl(canonical) {
+        const m = String(canonical || '').match(/\/(?:reel|p|tv)\/([A-Za-z0-9_-]{5,})/);
+        return m ? m[1] : '';
+      }
+
+      // Deterministic id: same post -> same id, whatever URL variant it came from.
+      function makeItemId(url) {
+        const key = canonicalUrl(url);
+        if (!key) return 'rv_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        return 'rv_' + (shortcodeFromUrl(key) || hashKey(key));
+      }
+
+      function canonicalKeySet() {
+        const set = new Set();
+        state.reels.forEach(r => {
+          const key = canonicalUrl(r.u);
+          if (key) set.add(key);
+        });
+        return set;
+      }
+
+      function emptyOverlay() {
+        return { edits: {}, added: [], visitedCols: {}, extraFolders: [], customAccents: {}, removedIds: [], dedupeVersion: 0 };
+      }
+
+      function normalizeOverlay(ov) {
+        const base = emptyOverlay();
+        if (!ov || typeof ov !== 'object' || Array.isArray(ov)) return base;
+        const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+        return {
+          edits: isPlainObject(ov.edits) ? ov.edits : base.edits,
+          added: Array.isArray(ov.added) ? ov.added.filter(r => isPlainObject(r) && r.u) : base.added,
+          visitedCols: isPlainObject(ov.visitedCols) ? ov.visitedCols : base.visitedCols,
+          extraFolders: Array.isArray(ov.extraFolders) ? ov.extraFolders.filter(f => typeof f === 'string' && f.trim()) : base.extraFolders,
+          customAccents: isPlainObject(ov.customAccents) ? ov.customAccents : base.customAccents,
+          removedIds: Array.isArray(ov.removedIds) ? ov.removedIds.filter(id => typeof id === 'string') : base.removedIds,
+          dedupeVersion: typeof ov.dedupeVersion === 'number' ? ov.dedupeVersion : base.dedupeVersion
+        };
+      }
+
       function loadOverlay() {
+        let s = null;
+        try { s = localStorage.getItem(STORAGE_KEY); } catch (_) { return emptyOverlay(); }
+        if (!s) return emptyOverlay();
         try {
-          const s = localStorage.getItem(STORAGE_KEY);
-          return s ? JSON.parse(s) : { edits: {}, added: [], visitedCols: {}, extraFolders: [] };
+          return normalizeOverlay(JSON.parse(s));
         } catch (_) {
-          return { edits: {}, added: [], visitedCols: {}, extraFolders: [] };
+          // Keep the unreadable snapshot so the next save does not silently destroy it.
+          try { localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), s); } catch (_) {}
+          return emptyOverlay();
         }
       }
 
+      let storageWarningShown = false;
       function saveOverlay(ov) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(ov));
-        } catch (_) {}
+          return true;
+        } catch (_) {
+          if (!storageWarningShown) {
+            storageWarningShown = true;
+            showToast('Browser storage is full — export a backup from Sync & Export.');
+          }
+          return false;
+        }
       }
 
       let overlay = loadOverlay();
@@ -706,12 +805,13 @@
         (overlay.extraFolders || []).forEach(f => folderSet.add(f));
         Object.entries(overlay.customAccents || {}).forEach(([k, v]) => { folderAccents[k] = v; });
 
-        const baseReels = rawData.reels.map(r => {
+        const removedIds = new Set(overlay.removedIds || []);
+        const baseReels = rawData.reels.filter(r => !removedIds.has(r.id)).map(r => {
           const ed = overlay.edits[r.id];
           if (!ed) return { ...r };
           return { ...r, ...ed };
         });
-        const addedReels = (overlay.added || []).map(r => {
+        const addedReels = (overlay.added || []).filter(r => !removedIds.has(r.id)).map(r => {
           const ed = overlay.edits[r.id];
           return ed ? { ...r, ...ed } : { ...r };
         });
@@ -724,6 +824,102 @@
           ...c,
           v: overlay.visitedCols && overlay.visitedCols[c.id] !== undefined ? overlay.visitedCols[c.id] : c.v
         }));
+      }
+
+      // ---- One-time duplicate merge -----------------------------------------
+      function richnessScore(r) {
+        const pts = Array.isArray(r.tk) ? r.tk.length : 0;
+        const mns = Array.isArray(r.mn) ? r.mn.length : 0;
+        const tags = Array.isArray(r.g) ? r.g.length : 0;
+        return pts * 3 + mns + tags + (r.fav ? 4 : 0) + (r.n ? 4 : 0) +
+          Math.min(String(r.s || '').length, 400) / 100 +
+          Math.min(String(r.cap || '').length, 1200) / 600 +
+          (r.f && r.f !== 'Needs Caption / Uncategorized' ? 2 : 0) +
+          (r.d ? 1 : 0);
+      }
+
+      function mergeDuplicateRecords(winner, loser) {
+        const merged = { ...winner };
+        const asList = v => (Array.isArray(v) ? v : []);
+        if (String(loser.s || '').length > String(merged.s || '').length) merged.s = loser.s;
+        if (String(loser.cap || '').length > String(merged.cap || '').length) merged.cap = loser.cap;
+        merged.tk = Array.from(new Set([...asList(merged.tk), ...asList(loser.tk)])).slice(0, 12);
+        merged.mn = Array.from(new Set([...asList(merged.mn), ...asList(loser.mn)])).slice(0, 12);
+        merged.g = Array.from(new Set([...asList(merged.g), ...asList(loser.g)])).slice(0, 12);
+        if (!merged.n && loser.n) merged.n = loser.n;
+        if (loser.fav) merged.fav = 1;
+        if ((!merged.f || merged.f === 'Needs Caption / Uncategorized') && loser.f) merged.f = loser.f;
+        if (!merged.c && loser.c) merged.c = loser.c;
+        if (!merged.tr && loser.tr) merged.tr = loser.tr;
+        if (!merged.d && loser.d) merged.d = loser.d;
+        return merged;
+      }
+
+      function mergeExistingDuplicates() {
+        if (overlay.dedupeVersion >= 1) return 0;
+        const removed = new Set(overlay.removedIds || []);
+        const groups = new Map();
+        const record = (item, source) => {
+          if (!item || removed.has(item.id)) return;
+          const key = canonicalUrl(item.u);
+          if (!key) return;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push({ item, source });
+        };
+        (overlay.added || []).forEach(item => record(item, 'added'));
+        rawData.reels.forEach(item => record(item, 'base'));
+
+        const edits = overlay.edits || (overlay.edits = {});
+        let mergedCount = 0;
+
+        groups.forEach(entries => {
+          if (entries.length < 2) return;
+          entries.sort((a, b) => richnessScore(b.item) - richnessScore(a.item));
+          const winnerEntry = entries[0];
+          const winnerId = winnerEntry.item.id;
+          let winner = { ...winnerEntry.item };
+          const inheritedEdits = {};
+
+          entries.slice(1).forEach(({ item: loser }) => {
+            winner = mergeDuplicateRecords(winner, loser);
+            // Anything edited on a copy is inherited by the surviving card.
+            const loserEdit = edits[loser.id];
+            if (loserEdit) {
+              Object.entries(loserEdit).forEach(([field, value]) => {
+                if (inheritedEdits[field] === undefined) inheritedEdits[field] = value;
+              });
+              delete edits[loser.id];
+            }
+            removed.add(loser.id);
+            mergedCount++;
+          });
+
+          const mergedFields = {};
+          ['s', 'cap', 'tk', 'mn', 'g', 'n', 'fav', 'f', 'c', 'tr', 'd'].forEach(field => {
+            if (JSON.stringify(winnerEntry.item[field]) !== JSON.stringify(winner[field])) {
+              mergedFields[field] = winner[field];
+            }
+          });
+          // Inherited edits first, then merged content, then the survivor's own edits win.
+          edits[winnerId] = { ...inheritedEdits, ...mergedFields, ...(edits[winnerId] || {}) };
+        });
+
+        if (!mergedCount) {
+          // Nothing to merge: only mark the pass as done when there is an overlay to mark.
+          try {
+            if (localStorage.getItem(STORAGE_KEY)) {
+              overlay.dedupeVersion = 1;
+              saveOverlay(overlay);
+            }
+          } catch (_) {}
+          return 0;
+        }
+
+        overlay.removedIds = Array.from(removed);
+        overlay.added = (overlay.added || []).filter(r => !removed.has(r.id));
+        overlay.dedupeVersion = 1;
+        saveOverlay(overlay);
+        return mergedCount;
       }
 
       function esc(str) {
@@ -1129,12 +1325,12 @@
                 ${r.n ? `<p class="text-xs text-indigo-700 bg-indigo-50/70 rounded-lg px-2.5 py-1.5 border border-indigo-100 line-clamp-2"><strong>Note:</strong> ${esc(r.n)}</p>` : ''}
                 ${tagsHtml ? `<div class="flex flex-wrap gap-1 pt-0.5">${tagsHtml}</div>` : ''}
               </div>
-              <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                <div class="text-slate-500 truncate">
-                  ${r.c ? `<span class="font-medium text-slate-700">@${esc(r.c)}</span>` : ''}
-                  ${r.d ? `<span class="ml-1.5 text-[11px]">${esc(r.d)}</span>` : ''}
+              <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="text-slate-500 flex items-center gap-1.5 min-w-0">
+                  ${r.c ? `<span class="font-medium text-slate-700 truncate min-w-0">@${esc(r.c)}</span>` : ''}
+                  ${r.d ? `<span class="text-[11px] shrink-0 whitespace-nowrap">${esc(r.d)}</span>` : ''}
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
+                <div class="flex items-center gap-1 shrink-0 ml-auto">
                   <button data-preview="${esc(r.id)}" class="preview-btn px-2 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium transition" title="Preview inside app without opening Instagram">▶ Preview</button>
                   <button data-details="${esc(r.id)}" class="details-btn px-2 py-1 rounded-md bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-medium transition">✦ Details</button>
                   <button data-edit="${esc(r.id)}" class="edit-btn px-2 py-1 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium">Edit</button>
@@ -1166,43 +1362,152 @@
         }
       }
 
-      function getEmbedUrl(url) {
-        const u = String(url || '').trim();
-        const igMatch = u.match(/instagram\.com\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
-        if (igMatch) {
-          const kind = igMatch[1].toLowerCase() === 'reels' ? 'reel' : igMatch[1].toLowerCase();
-          return `https://www.instagram.com/${kind}/${igMatch[2]}/embed/captioned/`;
-        }
-        return '';
+      // Instagram sends X-Frame-Options: DENY on post and embed pages, so no page
+      // of it can sit in a frame. Its public /media/ redirect still gives the
+      // thumbnail when the viewer is logged in; otherwise the card below stands in.
+      let posterSeq = 0;
+      function setPoster(item, retry) {
+        const img = document.getElementById('dtPosterImg');
+        const fb = document.getElementById('dtPosterFallback');
+        const code = shortcodeFromUrl(canonicalUrl(item && item.u));
+        const url = (item && item.u) || '';
+        const seq = ++posterSeq;
+        img.classList.add('hidden');
+        fb.classList.add('hidden');
+        document.getElementById('dtFallbackTitle').textContent =
+          (item && item.c ? '@' + item.c + ' · ' : '') + (code ? 'Post ' + code : 'Saved post');
+        document.getElementById('dtFallbackHint').textContent = code
+          ? 'Instagram did not send the picture. It needs your Instagram login in this browser. Open the post to see it.'
+          : 'This save has no post link, so there is no picture to show. The saved text is below.';
+        document.getElementById('dtFallbackOpen').classList.toggle('hidden', !url);
+        document.getElementById('dtFallbackOpen').href = url || '#';
+        // Retry only makes sense when there is a post to ask Instagram about.
+        document.getElementById('dtPosterRetry').classList.toggle('hidden', !code);
+        if (!code) { fb.classList.remove('hidden'); return; }
+        // The drawer can change item while an image loads; ignore a late reply.
+        const show = ok => {
+          if (seq !== posterSeq) return;
+          img.classList.toggle('hidden', !ok);
+          fb.classList.toggle('hidden', ok);
+        };
+        img.onload = () => show(true);
+        img.onerror = () => show(false);
+        img.src = 'https://www.instagram.com/p/' + code + '/media/?size=l' + (retry ? '&r=' + Date.now() : '');
       }
 
-      function setPreviewMode(mode, item) {
-        const embedBtn = document.getElementById('btnPreviewModeEmbed');
-        const readerBtn = document.getElementById('btnPreviewModeReader');
-        const embedWrap = document.getElementById('dtEmbedWrap');
-        const readerWrap = document.getElementById('dtReaderWrap');
-        const iframe = document.getElementById('dtEmbedIframe');
+      document.getElementById('dtPosterRetry').addEventListener('click', () => {
+        const item = state.reels.find(x => x.id === state.selectedReelId);
+        if (item) setPoster(item, true);
+      });
 
-        const embedUrl = item ? getEmbedUrl(item.u) : '';
-        const useEmbed = mode === 'embed' && !!embedUrl;
-
-        if (useEmbed) {
-          embedBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-2xs transition';
-          readerBtn.className = 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition';
-          embedWrap.classList.remove('hidden');
-          readerWrap.classList.add('hidden');
-          if (iframe.src !== embedUrl) iframe.src = embedUrl;
-        } else {
-          readerBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-2xs transition';
-          embedBtn.className = 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition';
-          embedWrap.classList.add('hidden');
-          readerWrap.classList.remove('hidden');
-          iframe.src = 'about:blank';
-        }
-        embedBtn.disabled = !embedUrl;
-        embedBtn.classList.toggle('opacity-40', !embedUrl);
-        embedBtn.classList.toggle('cursor-not-allowed', !embedUrl);
+      // Hidden saves (overlay.removedIds) are not in state.reels, so they are not
+      // "already saved". The check and the jump use this one lookup.
+      function findSaveByCanonical(key) {
+        const canon = canonicalUrl(key);
+        return canon ? state.reels.find(r => canonicalUrl(r.u) === canon) || null : null;
       }
+
+      // A rejected URL is a save you already have: leave the modal, clear the filters
+      // that hide the card, and open its details.
+      function goToExistingSave(item, modalId) {
+        if (modalId) closeModal(modalId);
+        if (state.tab !== 'reels') document.getElementById('tabReels').click();
+        const clearBtn = document.getElementById('btnClearFilters');
+        if (clearBtn && !clearBtn.classList.contains('hidden')) clearBtn.click();
+        const idx = getFilteredReels().findIndex(r => r.id === item.id);
+        state.page = idx >= 0 ? Math.floor(idx / PAGE_SIZE) + 1 : 1;
+        renderAll();
+        const cardBtn = document.querySelector(`#cardsGrid [data-details="${CSS.escape(item.id)}"]`);
+        if (cardBtn) cardBtn.closest('article').scrollIntoView({ block: 'center' });
+        openDetailsDrawer(item.id);
+        showToast('That post is already saved — showing the existing card');
+      }
+
+      // --- Caption translation to English ---
+      // Chrome (138+) translates on the device. Other browsers get a Google Translate tab.
+      const captionTranslations = new Map();
+
+      function setTranslateLabel(label) {
+        document.getElementById('dtTranslateBtn').textContent = label;
+      }
+
+      function showTranslation(text) {
+        document.getElementById('dtTranslatedText').textContent = text;
+        document.getElementById('dtTranslatedWrap').classList.remove('hidden');
+        setTranslateLabel('Hide translation');
+      }
+
+      function hideTranslation() {
+        document.getElementById('dtTranslatedWrap').classList.add('hidden');
+        setTranslateLabel('Translator' in window ? 'Translate to English' : 'Translate in Google');
+      }
+
+      function resetCaptionTranslation(item) {
+        hideTranslation();
+        const btn = document.getElementById('dtTranslateBtn');
+        btn.disabled = false;
+        delete btn.dataset.google;
+        const cached = captionTranslations.get(item.id);
+        if (cached && cached.source === item.cap) showTranslation(cached.text);
+      }
+
+      function openGoogleTranslate(text) {
+        const url = 'https://translate.google.com/?sl=auto&tl=en&op=translate&text=' + encodeURIComponent(text.slice(0, 1800));
+        window.open(url, '_blank', 'noopener');
+        showToast('Opened the caption in Google Translate');
+      }
+
+      function withTimeout(promise, ms, message) {
+        return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
+      }
+
+      async function translateCaptionToEnglish(text, onProgress) {
+        const detector = await LanguageDetector.create();
+        const best = (await detector.detect(text))[0];
+        if (detector.destroy) detector.destroy();
+        const source = best && best.detectedLanguage ? best.detectedLanguage.split('-')[0] : '';
+        if (!source) throw new Error('Could not detect the caption language.');
+        if (source === 'en') throw new Error('This caption is already in English.');
+        const status = await Translator.availability({ sourceLanguage: source, targetLanguage: 'en' });
+        if (status === 'unavailable') throw new Error('This browser cannot translate ' + source + ' to English.');
+        const translator = await Translator.create({
+          sourceLanguage: source,
+          targetLanguage: 'en',
+          monitor(m) { m.addEventListener('downloadprogress', e => onProgress(Math.round((e.loaded || 0) * 100))); }
+        });
+        const out = await translator.translate(text);
+        if (translator.destroy) translator.destroy();
+        if (!out) throw new Error('The translation came back empty.');
+        return out;
+      }
+
+      document.getElementById('dtTranslateBtn').addEventListener('click', async () => {
+        const item = state.reels.find(x => x.id === state.selectedReelId);
+        if (!item || !item.cap) return;
+        const wrap = document.getElementById('dtTranslatedWrap');
+        const btn = document.getElementById('dtTranslateBtn');
+        if (!wrap.classList.contains('hidden')) { hideTranslation(); return; }
+        if (!('Translator' in window) || btn.dataset.google === '1') { openGoogleTranslate(item.cap); return; }
+        const cached = captionTranslations.get(item.id);
+        if (cached && cached.source === item.cap) { showTranslation(cached.text); return; }
+        btn.disabled = true;
+        setTranslateLabel('Translating…');
+        try {
+          const text = await withTimeout(
+            translateCaptionToEnglish(item.cap, pct => setTranslateLabel(pct ? 'Downloading ' + pct + '%' : 'Translating…')),
+            30000,
+            'The translation did not finish in time.'
+          );
+          captionTranslations.set(item.id, { source: item.cap, text });
+          showTranslation(text);
+        } catch (err) {
+          setTranslateLabel('Translate in Google');
+          btn.dataset.google = '1';
+          showToast(err.message + ' Use Google Translate instead.');
+        } finally {
+          btn.disabled = false;
+        }
+      });
 
       function openDetailsDrawer(id, preferEmbed) {
         const item = state.reels.find(x => x.id === id);
@@ -1318,6 +1623,7 @@
         if (item.cap) {
           capSec.classList.remove('hidden');
           document.getElementById('dtCaptionText').textContent = item.cap;
+          resetCaptionTranslation(item);
         } else {
           capSec.classList.add('hidden');
         }
@@ -1339,8 +1645,7 @@
         document.getElementById('dtReaderMeta').textContent = `${item.c ? '@' + item.c : (item.ty || 'Post')} · ${item.d || 'Saved'}`;
         document.getElementById('dtReaderBody').textContent = readerParts.length ? readerParts.join('\n\n') : (item.t || 'No saved text content for this post yet.');
 
-        const hasEmbed = !!getEmbedUrl(item.u);
-        setPreviewMode((preferEmbed !== false && hasEmbed) ? 'embed' : 'reader', item);
+        setPoster(item);
         document.getElementById('dtDrawerBody').scrollTop = 0;
 
         openModal('drawerDetails');
@@ -1362,14 +1667,78 @@
         renderCards();
       }
 
-      function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-      function closeModal(id) {
-        document.getElementById(id).classList.add('hidden');
-        if (id === 'drawerDetails') {
-          const ifr = document.getElementById('dtEmbedIframe');
-          if (ifr) ifr.src = 'about:blank';
+      // Open overlays, most recent last: Escape closes only the top one, Tab stays inside it.
+      const overlayStack = [];
+      let focusBeforeOverlay = null;
+
+      function overlayFocusables(el) {
+        return Array.from(el.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          .filter(node => node.offsetParent !== null);
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const wasHidden = el.classList.contains('hidden');
+        if (!overlayStack.includes(id)) {
+          if (!overlayStack.length) focusBeforeOverlay = document.activeElement;
+          overlayStack.push(id);
+        }
+        el.classList.remove('hidden');
+        el.setAttribute('aria-hidden', 'false');
+        if (wasHidden) {
+          const target = el.querySelector('[data-autofocus]') ||
+            el.querySelector('input:not([type="hidden"]), textarea, select') ||
+            overlayFocusables(el)[0];
+          if (target) {
+            try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+          }
         }
       }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.setAttribute('aria-hidden', 'true');
+        const idx = overlayStack.lastIndexOf(id);
+        if (idx !== -1) overlayStack.splice(idx, 1);
+        if (!overlayStack.length && focusBeforeOverlay) {
+          const back = focusBeforeOverlay;
+          focusBeforeOverlay = null;
+          if (back.isConnected && typeof back.focus === 'function') {
+            try { back.focus({ preventScroll: true }); } catch (_) { back.focus(); }
+          }
+        }
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (!overlayStack.length) return;
+        const topEl = document.getElementById(overlayStack[overlayStack.length - 1]);
+        if (!topEl) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeModal(topEl.id);
+          return;
+        }
+        if (e.key === 'Tab') {
+          const items = overlayFocusables(topEl);
+          if (!items.length) return;
+          const first = items[0];
+          const last = items[items.length - 1];
+          const active = document.activeElement;
+          if (!topEl.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          } else if (e.shiftKey && active === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && active === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
 
       function downloadFile(filename, content, mime) {
         const blob = new Blob([content], { type: mime });
@@ -1569,14 +1938,6 @@
       });
 
       // Drawer Interactions
-      document.getElementById('btnPreviewModeEmbed').addEventListener('click', () => {
-        const item = state.reels.find(x => x.id === state.selectedReelId);
-        if (item) setPreviewMode('embed', item);
-      });
-      document.getElementById('btnPreviewModeReader').addEventListener('click', () => {
-        const item = state.reels.find(x => x.id === state.selectedReelId);
-        if (item) setPreviewMode('reader', item);
-      });
 
       document.getElementById('dtFavBtn').addEventListener('click', () => {
         const item = state.reels.find(x => x.id === state.selectedReelId);
@@ -1842,7 +2203,7 @@
         const chosenTitle = document.getElementById('exPreviewTitleInput').value.trim() || (pe.summary || pe.text).slice(0, 140);
         const chosenFolder = document.getElementById('exPreviewFolderSelect').value || pe.suggestedFolder;
         const item = {
-          id: 'ext_' + Date.now(),
+          id: makeItemId(u),
           t: chosenTitle,
           u,
           ty: u.includes('threads.net') ? 'threads' : (u.includes('/reel') ? 'reel' : 'post'),
@@ -1857,6 +2218,11 @@
           fav: 0
         };
         overlay.added = overlay.added || [];
+        const existing = findSaveByCanonical(u);
+        if (existing) {
+          goToExistingSave(existing, 'modalExtractTool');
+          return;
+        }
         overlay.added.unshift(item);
         saveOverlay(overlay);
         hydrateData();
@@ -2089,7 +2455,7 @@
           const data = await res.json();
           if (!data.ok) throw new Error(data.description || 'Telegram API error');
           const updates = data.result || [];
-          const existingUrls = new Set(state.reels.map(r => r.u));
+          const existingUrls = canonicalKeySet();
           let added = 0;
           let foundLinks = 0;
           overlay.added = overlay.added || [];
@@ -2109,12 +2475,12 @@
 
             urls.forEach((u, uIdx) => {
               foundLinks++;
-              if (existingUrls.has(u)) return;
-              existingUrls.add(u);
+              if (!u || existingUrls.has(canonicalUrl(u))) return;
+              existingUrls.add(canonicalUrl(u));
               const ext = extractInsightsFromText(cleanText, '');
               const firstHandle = (ext.mentions || []).find(m => m.startsWith('@'));
               overlay.added.unshift({
-                id: 'tg_' + (upd.update_id || Date.now()) + '_' + idx + '_' + uIdx,
+                id: makeItemId(u),
                 t: (ext.summary || cleanText || u).slice(0, 160),
                 u,
                 ty: u.includes('threads.net') ? 'threads' : (u.includes('/reel') ? 'reel' : (u.includes('/p/') ? 'post' : 'other')),
@@ -2229,7 +2595,7 @@
             const ts = m.timestamp_ms ? new Date(m.timestamp_ms).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
             const ext = extractInsightsFromText(cap, creator);
             items.push({
-              id: 'igdm_' + Date.now() + '_' + i,
+              id: makeItemId(u),
               t: (ext.summary || cap || creator || u).slice(0, 160),
               u,
               ty: u.includes('threads.net') ? 'threads' : (u.includes('/reel') ? 'reel' : (u.includes('/p/') ? 'post' : 'other')),
@@ -2256,7 +2622,7 @@
             const ts = smd.timestamp ? new Date(smd.timestamp * 1000).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
             const ext = extractInsightsFromText(val || creator, creator);
             items.push({
-              id: 'igsv_' + Date.now() + '_' + i,
+              id: makeItemId(u),
               t: (val || creator || 'Saved Post').slice(0, 160),
               u,
               ty: u.includes('/reel') ? 'reel' : (u.includes('/p/') ? 'post' : 'other'),
@@ -2282,12 +2648,12 @@
           try {
             const parsed = JSON.parse(String(reader.result || ''));
             const incoming = parseInstagramChatOrSavedJson(parsed);
-            const existingUrls = new Set(state.reels.map(r => r.u));
+            const existingUrls = canonicalKeySet();
             let added = 0;
             overlay.added = overlay.added || [];
             incoming.forEach(item => {
-              if (item.u && !existingUrls.has(item.u)) {
-                existingUrls.add(item.u);
+              if (item.u && !existingUrls.has(canonicalUrl(item.u))) {
+                existingUrls.add(canonicalUrl(item.u));
                 overlay.added.unshift(item);
                 added++;
               }
@@ -2313,15 +2679,15 @@
         if (!raw) { showToast('Paste at least one Instagram or Threads link'); return; }
         const urls = Array.from(new Set(raw.match(/https?:\/\/(?:www\.)?(?:instagram\.com|threads\.net)\/[^\s]+/gi) || []));
         if (!urls.length) { showToast('No Instagram or Threads URLs detected'); return; }
-        const existingUrls = new Set(state.reels.map(r => r.u));
+        const existingUrls = canonicalKeySet();
         const extAll = extractInsightsFromText(raw, '');
         let added = 0;
         overlay.added = overlay.added || [];
         urls.forEach((u, idx) => {
-          if (existingUrls.has(u)) return;
-          existingUrls.add(u);
+          if (!u || existingUrls.has(canonicalUrl(u))) return;
+          existingUrls.add(canonicalUrl(u));
           overlay.added.unshift({
-            id: 'igb_' + Date.now() + '_' + idx,
+            id: makeItemId(u),
             t: (urls.length === 1 && extAll.summary) ? extAll.summary.slice(0, 140) : u,
             u,
             ty: u.includes('threads.net') ? 'threads' : (u.includes('/reel') ? 'reel' : (u.includes('/p/') ? 'post' : 'other')),
@@ -2356,8 +2722,24 @@
         btn.addEventListener('click', () => closeModal(btn.dataset.close));
       });
 
-      document.getElementById('drawerDetails').addEventListener('click', (e) => {
-        if (e.target.id === 'drawerDetails') closeModal('drawerDetails');
+      // Overlays: backdrop click closes, plus dialog semantics for assistive tech.
+      ['modalExtractTool', 'modalAiSort', 'modalConnectInsta', 'modalQuickAdd', 'modalImportMerge', 'modalSyncExport', 'modalEditItem', 'drawerDetails'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        el.setAttribute('aria-hidden', el.classList.contains('hidden') ? 'true' : 'false');
+        if (id === 'drawerDetails') {
+          el.setAttribute('aria-labelledby', 'dtTitle');
+        } else {
+          const heading = el.querySelector('h3, h4');
+          const label = heading && heading.textContent.trim();
+          if (label) el.setAttribute('aria-label', label);
+        }
+        el.addEventListener('click', (e) => { if (e.target === el) closeModal(id); });
+      });
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        if (!btn.getAttribute('aria-label')) btn.setAttribute('aria-label', 'Close dialog');
       });
 
       // Quick Add submit
@@ -2365,6 +2747,12 @@
         e.preventDefault();
         const url = document.getElementById('qaUrl').value.trim();
         if (!url) return;
+        const existing = findSaveByCanonical(url);
+        if (existing) {
+          document.getElementById('qaUrl').value = '';
+          goToExistingSave(existing, 'modalQuickAdd');
+          return;
+        }
         const caption = document.getElementById('qaCaption').value.trim();
         const creator = document.getElementById('qaCreator').value.trim().replace(/^@/, '');
         const extracted = extractInsightsFromText(caption, creator);
@@ -2383,7 +2771,7 @@
 
         const ty = url.includes('threads.net') ? 'threads' : (url.includes('/reel') ? 'reel' : (url.includes('/p/') ? 'post' : 'other'));
         const item = {
-          id: 'added_' + Date.now(),
+          id: makeItemId(url),
           t: title,
           u: url,
           ty,
@@ -2428,6 +2816,42 @@
         showToast('Item updated');
       });
 
+      // Imported rows come from third-party exports, so coerce every field the UI assumes.
+      function toStringArray(value) {
+        if (Array.isArray(value)) return value.map(v => String(v).trim()).filter(Boolean);
+        if (typeof value === 'string') return value.split(',').map(v => v.trim()).filter(Boolean);
+        return [];
+      }
+
+      function toDateString(value, fallback) {
+        if (value === null || value === undefined || value === '') return fallback;
+        const raw = String(value).trim();
+        if (typeof value === 'number' || /^\d{9,13}$/.test(raw)) {
+          let n = Number(raw);
+          if (n > 1e12) n = Math.floor(n / 1000);
+          const fromEpoch = new Date(n * 1000);
+          if (!isNaN(fromEpoch.getTime())) return fromEpoch.toISOString().slice(0, 10);
+        }
+        const parsed = new Date(raw);
+        return isNaN(parsed.getTime()) ? raw.slice(0, 10) : parsed.toISOString().slice(0, 10);
+      }
+
+      function normalizeIncomingItem(item) {
+        return {
+          ...item,
+          u: String(item.u || '').trim(),
+          t: String(item.t || item.u || 'Saved Post').slice(0, 300),
+          d: toDateString(item.d, new Date().toISOString().slice(0, 10)),
+          f: String(item.f || 'Needs Caption / Uncategorized').slice(0, 120),
+          g: toStringArray(item.g).slice(0, 12),
+          tk: toStringArray(item.tk).slice(0, 20),
+          mn: toStringArray(item.mn).slice(0, 20),
+          s: typeof item.s === 'string' ? item.s : '',
+          n: typeof item.n === 'string' ? item.n : '',
+          cap: typeof item.cap === 'string' ? item.cap.slice(0, 1200) : ''
+        };
+      }
+
       // Smart Merge file upload
       document.getElementById('mergeFileInput').addEventListener('change', (e) => {
         const file = e.target.files[0];
@@ -2437,7 +2861,7 @@
           const statusEl = document.getElementById('mergeStatus');
           try {
             const text = String(reader.result || '');
-            const existingUrls = new Set(state.reels.map(r => r.u));
+            const existingUrls = canonicalKeySet();
             let incoming = [];
 
             if (file.name.toLowerCase().endsWith('.json')) {
@@ -2451,7 +2875,7 @@
                   const ts = smd.timestamp ? new Date(smd.timestamp * 1000).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
                   const ext = extractInsightsFromText(smd.value || m.title || '', m.title || '');
                   return {
-                    id: 'merge_' + Date.now() + '_' + i,
+                    id: makeItemId(u),
                     t: smd.value || m.title || 'Saved Post',
                     u,
                     ty: u.includes('/reel') ? 'reel' : (u.includes('/p/') ? 'post' : 'other'),
@@ -2470,18 +2894,18 @@
                   const creator = (r.creatorHandle || r.c || '').replace(/^@/, '');
                   const ext = extractInsightsFromText(cap || r.aiSummary || r.s || r.title || r.t || '', creator);
                   return {
-                    id: r.id || ('merge_' + Date.now() + '_' + i),
+                    id: makeItemId(r.url || r.u) || r.id || ('merge_' + Date.now() + '_' + i),
                     t: r.title || r.t || 'Saved Post',
                     u: r.url || r.u || '',
                     ty: (r.url || r.u || '').includes('/reel') ? 'reel' : 'post',
                     c: creator,
                     f: r.folderName || r.f || autoCategorize(r.title || r.t || cap),
-                    d: (r.reelCreatedAt || r.d || '').slice(0, 10),
+                    d: String(r.reelCreatedAt || r.d || '').slice(0, 10),
                     g: r.tags || r.g || ext.hashtags,
                     s: r.aiSummary || r.s || ext.summary,
                     tk: r.takeaways || r.tk || ext.points,
                     mn: r.mn || ext.mentions,
-                    cap: cap.slice(0, 1200),
+                    cap: String(cap).slice(0, 1200),
                     n: r.notes || r.n || ''
                   };
                 });
@@ -2503,7 +2927,7 @@
                 const note = get(nIdx);
                 const ext = extractInsightsFromText(`${t} ${note}`, '');
                 incoming.push({
-                  id: 'csv_' + Date.now() + '_' + i,
+                  id: makeItemId(u),
                   t,
                   u,
                   ty: u.includes('/reel') ? 'reel' : (u.includes('/p/') ? 'post' : 'other'),
@@ -2519,11 +2943,18 @@
               }
             }
 
+            incoming = incoming.map(normalizeIncomingItem).filter(item => item.u);
+            if (!incoming.length) {
+              statusEl.textContent = 'No importable items found in that file — nothing was changed.';
+              statusEl.classList.remove('hidden');
+              return;
+            }
+
             let addedCount = 0;
             overlay.added = overlay.added || [];
             incoming.forEach(item => {
-              if (item.u && !existingUrls.has(item.u)) {
-                existingUrls.add(item.u);
+              if (item.u && !existingUrls.has(canonicalUrl(item.u))) {
+                existingUrls.add(canonicalUrl(item.u));
                 overlay.added.unshift(item);
                 addedCount++;
               }
@@ -2596,17 +3027,17 @@
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
-          const existingUrls = new Set(state.reels.map(r => r.u));
+          const existingUrls = canonicalKeySet();
           let added = 0;
           overlay.added = overlay.added || [];
           (data.items || []).forEach((it, idx) => {
             const u = it.link || '';
-            if (!u || existingUrls.has(u)) return;
-            existingUrls.add(u);
+            if (!u || existingUrls.has(canonicalUrl(u))) return;
+            existingUrls.add(canonicalUrl(u));
             const title = it.title || u;
             const ext = extractInsightsFromText(`${title} ${it.excerpt || ''} ${it.note || ''}`, '');
             overlay.added.unshift({
-              id: 'rd_' + Date.now() + '_' + idx,
+              id: makeItemId(u),
               t: title,
               u,
               ty: u.includes('threads.net') ? 'threads' : (u.includes('/reel') ? 'reel' : (u.includes('/p/') ? 'post' : 'other')),
@@ -2632,7 +3063,8 @@
       });
 
       document.getElementById('btnResetLocal').addEventListener('click', () => {
-        overlay = { edits: {}, added: [], visitedCols: {}, extraFolders: [] };
+        if (!confirm('Reset all local edits? Added items, favourites and notes saved in this browser will be deleted. Export a backup first if you want to keep them.')) return;
+        overlay = emptyOverlay();
         saveOverlay(overlay);
         hydrateData();
         renderAll();
@@ -2640,10 +3072,63 @@
         showToast('Local edits reset');
       });
 
+      // A reel shared to ReelVault arrives as ?shared=<link>. File it with the usual
+      // keyword rules and say where it went. No dialog opens.
+      function addSharedSave(url, hint) {
+        const clean = String(url || '').trim();
+        if (!/^https?:\/\//i.test(clean)) {
+          showToast('The shared item was not a web link');
+          return;
+        }
+        const existing = findSaveByCanonical(clean);
+        if (existing) {
+          goToExistingSave(existing, null);
+          return;
+        }
+        // The words sent with the share only pick the folder; they are not saved.
+        const folder = autoCategorize(hint);
+        const ty = clean.includes('threads.net') ? 'threads' : (clean.includes('/reel') ? 'reel' : (clean.includes('/p/') ? 'post' : 'other'));
+        overlay.added = overlay.added || [];
+        overlay.added.unshift({
+          id: makeItemId(clean),
+          t: clean,
+          u: clean,
+          ty,
+          c: '',
+          f: folder,
+          d: new Date().toISOString().slice(0, 10),
+          g: [],
+          s: '',
+          tk: [],
+          mn: [],
+          fav: 0
+        });
+        saveOverlay(overlay);
+        hydrateData();
+        renderAll();
+        showToast(`Saved to "${folder}"`);
+      }
+
       // Initialize
+      const duplicatesMerged = mergeExistingDuplicates();
       hydrateData();
       populateFolderSelects();
       renderAll();
+
+      const sharedParams = new URLSearchParams(location.search);
+      if (sharedParams.get('shared')) {
+        const sharedUrl = sharedParams.get('shared');
+        const sharedHint = sharedParams.get('text') || '';
+        history.replaceState(null, '', location.pathname);
+        addSharedSave(sharedUrl, sharedHint);
+      }
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+      if (duplicatesMerged) {
+        showToast(`Merged ${duplicatesMerged} duplicate save${duplicatesMerged === 1 ? '' : 's'} into a single card each`);
+      }
     })();
   </script>
 </body>
