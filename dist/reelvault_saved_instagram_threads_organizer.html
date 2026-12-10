@@ -620,6 +620,26 @@
         </div>
       </div>
 
+      <div class="border-t border-slate-200 pt-4 space-y-2.5">
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cloud Library</h4>
+        <p class="text-xs text-slate-600">This site keeps your edits, folders and notes in its database. Any phone or computer opens the same library. Backups go to the site's file storage.</p>
+        <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+          <span id="cloudAccount">Checking sign-in…</span>
+          <form method="post" action="/auth/freebuff/signout">
+            <button type="submit" class="text-xs text-slate-600 hover:underline">Sign out</button>
+          </form>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="cloudStatus" class="text-xs text-slate-500">Not checked yet</span>
+          <div class="flex shrink-0 gap-2">
+            <button id="btnCloudSave" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium">Save now</button>
+            <button id="btnCloudReload" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium">Reload</button>
+            <button id="btnCloudBackup" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">Back up</button>
+          </div>
+        </div>
+        <ul id="cloudFiles" class="space-y-1 text-xs text-slate-700"></ul>
+      </div>
+
       <div class="border-t border-slate-200 pt-3 flex items-center justify-between">
         <button id="btnResetLocal" class="text-xs text-rose-600 hover:underline">Reset local edits</button>
         <button type="button" data-close="modalSyncExport" class="px-4 py-1.5 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">Done</button>
@@ -769,19 +789,206 @@
 
       let storageWarningShown = false;
       function saveOverlay(ov) {
+        let stored = true;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(ov));
-          return true;
         } catch (_) {
+          stored = false;
           if (!storageWarningShown) {
             storageWarningShown = true;
             showToast('Browser storage is full — export a backup from Sync & Export.');
           }
+        }
+        // The cloud copy is what opens on a phone or another computer.
+        queueCloudSave(ov);
+        return stored;
+      }
+
+      let overlay = loadOverlay();
+
+      // ---- Cloud library: changes go to D1, backups go to R2 ------------------
+      const CLOUD_SYNC_KEY = 'reelvault_cloud_sync_v1';
+      let cloudPushTimer = null;
+      let cloudPushBusy = false;
+      let cloudPushAgain = false;
+
+      function readCloudMark() {
+        try { return Number(localStorage.getItem(CLOUD_SYNC_KEY) || 0) || 0; } catch (_) { return 0; }
+      }
+
+      function writeCloudMark(ms) {
+        try { localStorage.setItem(CLOUD_SYNC_KEY, String(ms || Date.now())); } catch (_) {}
+      }
+
+      function setCloudStatus(text, tone) {
+        const el = document.getElementById('cloudStatus');
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'text-xs ' + (tone === 'ok' ? 'text-emerald-600' : tone === 'err' ? 'text-rose-600' : 'text-slate-500');
+      }
+
+      function cloudFailureStatus() {
+        setCloudStatus('Saved in this browser only — the cloud copy did not answer', 'err');
+      }
+
+      async function cloudSave(ov) {
+        if (cloudPushBusy) { cloudPushAgain = true; return; }
+        cloudPushBusy = true;
+        setCloudStatus('Saving to the cloud…');
+        let refused = false;
+        try {
+          const res = await fetch('api/vault', {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ overlay: ov })
+          });
+          if (res.status === 401) {
+            refused = true;
+            setCloudStatus('Sign in again to save to the cloud', 'err');
+          }
+          if (!res.ok) throw new Error(String(res.status));
+          const body = await res.json().catch(() => ({}));
+          writeCloudMark(Date.parse(body.updatedAt || '') || Date.now());
+          setCloudStatus('Saved to the cloud', 'ok');
+        } catch (_) {
+          if (!refused) cloudFailureStatus();
+        } finally {
+          cloudPushBusy = false;
+          if (cloudPushAgain) {
+            cloudPushAgain = false;
+            cloudSave(overlay);
+          }
+        }
+      }
+
+      function queueCloudSave(ov) {
+        if (cloudPushTimer) clearTimeout(cloudPushTimer);
+        cloudPushTimer = setTimeout(() => {
+          cloudPushTimer = null;
+          cloudSave(ov);
+        }, 900);
+      }
+
+      // The cloud copy wins when it is newer than this browser's last sync.
+      async function cloudLoad(force) {
+        setCloudStatus('Checking the cloud copy…');
+        try {
+          const res = await fetch('api/vault', { cache: 'no-store', headers: { accept: 'application/json' } });
+          if (res.status === 401) {
+            setCloudStatus('Sign in again to open the cloud copy', 'err');
+            return false;
+          }
+          if (!res.ok) throw new Error(String(res.status));
+          const body = await res.json();
+          const remoteMark = Date.parse(body.updatedAt || '') || 0;
+          const localMark = readCloudMark();
+          const localHasEdits = JSON.stringify(overlay) !== JSON.stringify(emptyOverlay());
+          if (body.overlay && (force || remoteMark >= localMark)) {
+            overlay = normalizeOverlay(body.overlay);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(overlay)); } catch (_) {}
+            writeCloudMark(remoteMark);
+            setCloudStatus('Loaded the cloud copy', 'ok');
+            return true;
+          }
+          if (localHasEdits) {
+            await cloudSave(overlay);
+            return false;
+          }
+          setCloudStatus('The cloud copy is empty', '');
+          return false;
+        } catch (_) {
+          cloudFailureStatus();
           return false;
         }
       }
 
-      let overlay = loadOverlay();
+      async function cloudUpload(key, text) {
+        try {
+          const res = await fetch('api/files?key=' + encodeURIComponent(key), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: text
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          setCloudStatus('Backup saved to file storage', 'ok');
+          refreshCloudFiles();
+        } catch (_) {
+          setCloudStatus('Backup not uploaded — file storage did not answer', 'err');
+        }
+      }
+
+      function cloudBackupName() {
+        return 'reelvault-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+      }
+
+      async function loadCloudAccount() {
+        const el = document.getElementById('cloudAccount');
+        if (!el) return;
+        try {
+          const res = await fetch('/auth/freebuff/session', { cache: 'no-store', headers: { accept: 'application/json' } });
+          const body = await res.json();
+          const user = body && body.user;
+          el.textContent = user
+            ? 'Signed in as ' + (user.name || user.email || 'your Freebuff account')
+            : 'Not signed in';
+        } catch (_) {
+          el.textContent = 'Sign-in state unknown';
+        }
+      }
+
+      async function refreshCloudFiles() {
+        const list = document.getElementById('cloudFiles');
+        if (!list) return;
+        try {
+          const res = await fetch('api/files', { cache: 'no-store' });
+          if (!res.ok) throw new Error(String(res.status));
+          const body = await res.json();
+          const files = (body.files || []).slice(0, 6);
+          if (!files.length) {
+            list.innerHTML = '<li class="text-slate-400">No cloud backups yet.</li>';
+            return;
+          }
+          list.innerHTML = files.map(f => {
+            const name = String(f.key || '');
+            const kb = Math.max(1, Math.round((Number(f.size) || 0) / 1024));
+            return '<li class="flex items-center justify-between gap-2 py-0.5">' +
+              '<span class="truncate">' + esc(name) + ' · ' + kb + ' KB</span>' +
+              '<span class="flex shrink-0 gap-2">' +
+              '<button type="button" data-cloud-restore="' + esc(f.key) + '" class="text-indigo-600 hover:underline">Restore</button>' +
+              '<button type="button" data-cloud-delete="' + esc(f.key) + '" class="text-rose-600 hover:underline">Delete</button>' +
+              '</span></li>';
+          }).join('');
+        } catch (_) {
+          list.innerHTML = '<li class="text-slate-400">File storage did not answer.</li>';
+        }
+      }
+
+      async function cloudRestore(key) {
+        if (!confirm('Replace the changes in this browser with this cloud backup?')) return;
+        try {
+          const res = await fetch('api/files/item?key=' + encodeURIComponent(key), { cache: 'no-store' });
+          if (!res.ok) throw new Error(String(res.status));
+          overlay = normalizeOverlay(await res.json());
+          saveOverlay(overlay);
+          hydrateData();
+          populateFolderSelects();
+          renderAll();
+          showToast('Cloud backup restored');
+        } catch (_) {
+          setCloudStatus('Could not open that backup', 'err');
+        }
+      }
+
+      async function cloudDelete(key) {
+        if (!confirm('Delete this cloud backup?')) return;
+        try {
+          const res = await fetch('api/files/item?key=' + encodeURIComponent(key), { method: 'DELETE' });
+          if (!res.ok) throw new Error(String(res.status));
+          refreshCloudFiles();
+        } catch (_) {
+          setCloudStatus('Could not delete that backup', 'err');
+        }
+      }
 
       let state = {
         tab: 'reels',
@@ -2989,6 +3196,41 @@
         };
         downloadFile('instagram_saved_library.json', JSON.stringify(out, null, 2), 'application/json');
         showToast('Exported master JSON');
+        cloudUpload(cloudBackupName(), JSON.stringify(overlay, null, 2));
+      });
+
+      // Cloud Library buttons
+      document.getElementById('btnSyncExport').addEventListener('click', () => { refreshCloudFiles(); loadCloudAccount(); });
+      document.getElementById('btnCloudSave').addEventListener('click', () => {
+        if (cloudPushTimer) { clearTimeout(cloudPushTimer); cloudPushTimer = null; }
+        cloudSave(overlay);
+      });
+      document.getElementById('btnCloudReload').addEventListener('click', async () => {
+        if (!confirm('Load the cloud copy? Changes kept only in this browser will be replaced.')) return;
+        if (await cloudLoad(true)) {
+          hydrateData();
+          populateFolderSelects();
+          renderAll();
+          showToast('Cloud copy loaded');
+        } else {
+          showToast('No cloud copy to load');
+        }
+      });
+      document.getElementById('btnCloudBackup').addEventListener('click', () => {
+        cloudUpload(cloudBackupName(), JSON.stringify(overlay, null, 2));
+      });
+      document.getElementById('cloudFiles').addEventListener('click', (e) => {
+        const restore = e.target.closest('[data-cloud-restore]');
+        if (restore) { cloudRestore(restore.getAttribute('data-cloud-restore')); return; }
+        const remove = e.target.closest('[data-cloud-delete]');
+        if (remove) cloudDelete(remove.getAttribute('data-cloud-delete'));
+      });
+      window.addEventListener('pagehide', () => {
+        if (cloudPushTimer) {
+          clearTimeout(cloudPushTimer);
+          cloudPushTimer = null;
+          cloudSave(overlay);
+        }
       });
 
       document.getElementById('btnExportRaindropCsv').addEventListener('click', () => {
@@ -3113,26 +3355,41 @@
         showToast(`Saved to "${folder}"`);
       }
 
-      // Initialize
-      const duplicatesMerged = mergeExistingDuplicates();
-      hydrateData();
-      populateFolderSelects();
-      renderAll();
+      // Initialize: paint the browser copy first, then take the cloud copy.
+      (async function init() {
+        hydrateData();
+        populateFolderSelects();
+        renderAll();
 
-      const sharedParams = new URLSearchParams(location.search);
-      if (sharedParams.get('shared')) {
-        const sharedUrl = sharedParams.get('shared');
-        const sharedHint = sharedParams.get('text') || '';
-        history.replaceState(null, '', location.pathname);
-        addSharedSave(sharedUrl, sharedHint);
-      }
+        if (await cloudLoad()) {
+          hydrateData();
+          populateFolderSelects();
+          renderAll();
+        }
 
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      }
-      if (duplicatesMerged) {
-        showToast(`Merged ${duplicatesMerged} duplicate save${duplicatesMerged === 1 ? '' : 's'} into a single card each`);
-      }
+        const duplicatesMerged = mergeExistingDuplicates();
+        if (duplicatesMerged) {
+          hydrateData();
+          populateFolderSelects();
+          renderAll();
+        }
+
+        const sharedParams = new URLSearchParams(location.search);
+        if (sharedParams.get('shared')) {
+          const sharedUrl = sharedParams.get('shared');
+          const sharedHint = sharedParams.get('text') || '';
+          history.replaceState(null, '', location.pathname);
+          addSharedSave(sharedUrl, sharedHint);
+        }
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+        loadCloudAccount();
+        if (duplicatesMerged) {
+          showToast(`Merged ${duplicatesMerged} duplicate save${duplicatesMerged === 1 ? '' : 's'} into a single card each`);
+        }
+      })();
     })();
   </script>
 </body>
