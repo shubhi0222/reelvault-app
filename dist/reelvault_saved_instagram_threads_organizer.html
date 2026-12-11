@@ -632,6 +632,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span id="cloudStatus" class="text-xs text-slate-500">Not checked yet</span>
           <div class="flex shrink-0 gap-2">
+            <a id="cloudSignIn" href="/signin" class="hidden px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">Sign in again</a>
             <button id="btnCloudSave" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium">Save now</button>
             <button id="btnCloudReload" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium">Reload</button>
             <button id="btnCloudBackup" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">Back up</button>
@@ -831,6 +832,15 @@
         setCloudStatus('Saved in this browser only — the cloud copy did not answer', 'err');
       }
 
+      // A run-out session: show the way back to the sign-in page.
+      function cloudNeedSignIn(text) {
+        setCloudStatus(text, 'err');
+        const link = document.getElementById('cloudSignIn');
+        if (!link) return;
+        link.href = '/signin?returnTo=' + encodeURIComponent(location.pathname + location.search);
+        link.classList.remove('hidden');
+      }
+
       async function cloudSave(ov) {
         if (cloudPushBusy) { cloudPushAgain = true; return; }
         cloudPushBusy = true;
@@ -844,7 +854,7 @@
           });
           if (res.status === 401) {
             refused = true;
-            setCloudStatus('Sign in again to save to the cloud', 'err');
+            cloudNeedSignIn('Sign in again to save to the cloud');
           }
           if (!res.ok) throw new Error(String(res.status));
           const body = await res.json().catch(() => ({}));
@@ -875,7 +885,7 @@
         try {
           const res = await fetch('api/vault', { cache: 'no-store', headers: { accept: 'application/json' } });
           if (res.status === 401) {
-            setCloudStatus('Sign in again to open the cloud copy', 'err');
+            cloudNeedSignIn('Sign in again to open the cloud copy');
             return false;
           }
           if (!res.ok) throw new Error(String(res.status));
